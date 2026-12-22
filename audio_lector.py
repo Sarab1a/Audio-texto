@@ -2,10 +2,7 @@
 # Este código fue escrito a fin de solucionar un problema de pereza con el cual sé
 # me es muy aburrido en ciertos puntos, el leer tanto texto. El enfoque inicial de
 # este proyecto es para textos comunes, aunque con el paso del tiempo deseo que este
-# pueda leer y generar audio de textos de economía, y de química. Este proyecto se
-# hace también con mucho cariño e inspiración hacía Carolina, feliz 14 de febrero
-# amor, espero el día que yo me sienta seguro de mostrar este proyecto, tú seas la
-# primera en utilizarlo. Te amo. Atte: Flavio.
+# pueda leer y generar audio de textos de economía, y de química.
 
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
@@ -173,14 +170,14 @@ def idioma_legible(codigo, nombre):
     return idioma
 
 
-def persona_de_voz(genero, nombre):
-    """'Carolina' para voces femeninas, 'Flavio' para masculinas, None si no se sabe."""
+def genero_de_voz(genero, nombre):
+    """'f' para voces femeninas, 'm' para masculinas, None si no se sabe."""
     genero = (genero or '').lower()
     nombre_min = nombre.lower()
     if genero == 'female' or any(x in nombre_min for x in NOMBRES_FEMENINOS):
-        return "Carolina"
+        return "f"
     if genero == 'male' or any(x in nombre_min for x in NOMBRES_MASCULINOS):
-        return "Flavio"
+        return "m"
     return None
 
 
@@ -192,11 +189,12 @@ def nombre_corto(nombre):
 
 # --- Voces en línea ---
 PREFIJO_EN_LINEA = "en_linea:"
+# (nombre en la lista, voz, género, idioma)
 VOCES_EN_LINEA = [
-    ("Carolina · Español (México) – Dalia (en línea)", "es-MX-DaliaNeural"),
-    ("Flavio · Español (México) – Jorge (en línea)", "es-MX-JorgeNeural"),
-    ("Carolina · Inglés (EE. UU.) – Jenny (en línea)", "en-US-JennyNeural"),
-    ("Flavio · Inglés (EE. UU.) – Guy (en línea)", "en-US-GuyNeural"),
+    ("Español (México) – Dalia (en línea)", "es-MX-DaliaNeural", "f", "Español"),
+    ("Español (México) – Jorge (en línea)", "es-MX-JorgeNeural", "m", "Español"),
+    ("Inglés (EE. UU.) – Jenny (en línea)", "en-US-JennyNeural", "f", "Inglés"),
+    ("Inglés (EE. UU.) – Guy (en línea)", "en-US-GuyNeural", "m", "Inglés"),
 ]
 # Respeta el proxy del sistema si existe (redes de escuela u oficina)
 PROXY = os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy") or None
@@ -300,7 +298,7 @@ def limites_palabra(texto, posicion):
 class AudioTextoApp:
     def __init__(self, root):
         self.root = root
-        self.root.title("AudioTexto v3 - Carolina Edition")
+        self.root.title("AudioTexto v3")
         self.root.geometry("960x640")
         self.root.configure(bg=COLOR_FONDO)
 
@@ -309,7 +307,8 @@ class AudioTextoApp:
         self.hilo_activo = False     # True hasta que el hilo de lectura termina por completo
         self.accion = None           # Qué pidió el usuario al cortar: 'pausa', 'detener' o 'reiniciar'
         self.pos_actual = 0          # Posición (en caracteres) de la palabra que se está leyendo
-        self.voces_dict = {}
+        self.voces_dict = {}             # nombre en la lista -> id de la voz
+        self.voces_info = {}             # nombre en la lista -> (género, idioma)
         self.aviso_voces = ""             # Aviso si no hay voces en español en la computadora
         self.voz_elegida_por_usuario = False
 
@@ -363,14 +362,10 @@ class AudioTextoApp:
         tk.Label(speed_frame, text="Tip: haz clic en el texto para empezar a leer desde ahí.",
                  bg=COLOR_FONDO, fg="#64748b", font=("Segoe UI", 9)).pack(side=tk.RIGHT, padx=5)
 
-        # --- Marco inferior (Estado y mensaje especial) ---
+        # --- Marco inferior (Estado y autor) ---
         bottom_frame = tk.Frame(self.root, bg=COLOR_FONDO)
         # Se coloca antes del área de texto para que siempre quede visible
         bottom_frame.pack(side=tk.BOTTOM, fill=tk.X, padx=15, pady=5)
-
-        lbl_dedicatoria = tk.Label(bottom_frame, text=".....",
-                                   bg=COLOR_FONDO, fg="#ec4899", font=("Segoe UI", 10, "italic"))
-        lbl_dedicatoria.pack(side=tk.RIGHT)
 
         lbl_autor = tk.Label(bottom_frame, text="By: Flavio and support of Opus",
                                    bg=COLOR_FONDO, fg="#64748b", font=("Segoe UI", 9))
@@ -402,8 +397,8 @@ class AudioTextoApp:
     # ------------------------------------------------------------------
     def cargar_voces(self):
         """
-        Carga las voces y las nombra por género e idioma:
-        Carolina (femeninas) y Flavio (masculinas), en español o inglés.
+        Carga las voces y las nombra por idioma y nombre real,
+        con español primero y, en cada idioma, las femeninas primero.
         """
         engine_temp = pyttsx3.init()
         candidatas = []
@@ -415,41 +410,37 @@ class AudioTextoApp:
         candidatas += voces_onecore()
 
         orden_idioma = {"Español": 0, "Inglés": 1}
-        orden_persona = {"Carolina": 0, "Flavio": 1}
+        orden_genero = {"f": 0, "m": 1}
         entradas = []
         vistas = set()
         for voz in candidatas:
             corto = nombre_corto(voz['nombre'])
             idioma = idioma_legible(voz['idioma'], voz['nombre'])
-            persona = persona_de_voz(voz['genero'], voz['nombre'])
-
-            if persona and idioma:
-                nombre_mostrar = f"{persona} · {idioma} – {corto}"
-            elif persona:
-                nombre_mostrar = f"{persona} – {voz['nombre']}"
-            else:
-                nombre_mostrar = voz['nombre']
+            genero = genero_de_voz(voz['genero'], voz['nombre'])
+            nombre_mostrar = f"{idioma} – {corto}" if idioma else voz['nombre']
 
             # La misma voz puede aparecer en los dos lugares de Windows: dejar solo una
             if nombre_mostrar in vistas:
                 continue
             vistas.add(nombre_mostrar)
-            clave = (orden_idioma.get((idioma or '').split(' ')[0], 2), orden_persona.get(persona, 2), nombre_mostrar)
-            entradas.append((clave, nombre_mostrar, voz['id']))
+            base = (idioma or '').split(' ')[0]
+            clave = (orden_idioma.get(base, 2), orden_genero.get(genero, 2), nombre_mostrar)
+            entradas.append((clave, nombre_mostrar, voz['id'], (genero, base)))
 
-        for _, nombre_mostrar, voz_id in sorted(entradas):
+        for _, nombre_mostrar, voz_id, info in sorted(entradas):
             self.voces_dict[nombre_mostrar] = voz_id
+            self.voces_info[nombre_mostrar] = info
         self.combo_voces['values'] = list(self.voces_dict.keys())
 
-        # Por defecto: Carolina en español; si no hay, cualquier Carolina; si no, la primera
+        # Por defecto: voz femenina en español; si no hay, cualquier femenina; si no, la primera
         nombres = list(self.voces_dict.keys())
-        preferida = (next((n for n in nombres if n.startswith("Carolina · Español")), None)
-                     or next((n for n in nombres if n.startswith("Carolina")), None)
+        preferida = (next((n for n in nombres if self.voces_info[n] == ("f", "Español")), None)
+                     or next((n for n in nombres if self.voces_info[n][0] == "f"), None)
                      or (nombres[0] if nombres else None))
         if preferida:
             self.combo_voces.set(preferida)
 
-        if not any("· Español" in n for n in nombres):
+        if not any(idioma == "Español" for _, idioma in self.voces_info.values()):
             if sys.platform == 'win32':
                 self.aviso_voces = "No hay voces en español en Windows (Configuración → Hora e idioma → Voz → Agregar voces)."
             else:
@@ -478,7 +469,8 @@ class AudioTextoApp:
     def _al_revisar_conexion(self, conectado):
         if conectado:
             # Voces en línea arriba, las de la computadora debajo
-            voces = {nombre: PREFIJO_EN_LINEA + voz for nombre, voz in VOCES_EN_LINEA}
+            voces = {nombre: PREFIJO_EN_LINEA + voz for nombre, voz, _, _ in VOCES_EN_LINEA}
+            self.voces_info.update({nombre: (genero, idioma) for nombre, _, genero, idioma in VOCES_EN_LINEA})
             voces.update(self.voces_dict)
             self.voces_dict = voces
             self.combo_voces['values'] = list(voces.keys())
@@ -491,18 +483,19 @@ class AudioTextoApp:
             self._estado(mensaje)
 
     def _voz_de_respaldo(self, voz_id):
-        """Busca una voz de la computadora parecida (misma persona e idioma) a la voz en línea."""
+        """Busca una voz de la computadora parecida (mismo género e idioma) a la voz en línea."""
         nombre_en_linea = next((n for n, v in self.voces_dict.items() if v == voz_id), "")
         locales = [(n, v) for n, v in self.voces_dict.items() if not v.startswith(PREFIJO_EN_LINEA)]
         if not locales:
             return None
-        persona = nombre_en_linea.split(" · ")[0]
-        idioma = nombre_en_linea.split(" · ")[1].split(" ")[0] if " · " in nombre_en_linea else ""
-        for prefijo in (f"{persona} · {idioma}", persona, ""):
+        genero, idioma = self.voces_info.get(nombre_en_linea, (None, ""))
+        # Primero mismo género e idioma; luego mismo idioma; luego mismo género
+        criterios = (lambda g, i: (g, i) == (genero, idioma), lambda g, i: i == idioma, lambda g, i: g == genero)
+        for coincide in criterios:
             for n, v in locales:
-                if n.startswith(prefijo):
+                if coincide(*self.voces_info[n]):
                     return n, v
-        return None
+        return locales[0]
 
     def _usar_respaldo(self, nombre):
         self.combo_voces.set(nombre)

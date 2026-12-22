@@ -2,17 +2,15 @@
 
 Lector de texto en voz alta. Abre archivos PDF o TXT (o pega tu propio texto) y el programa lo lee en español o en inglés, con voces en línea o con las voces instaladas en tu computadora.
 
-![Demostración de AudioTexto](Foto%20de%20demostraci%C3%B3n..png)
-
 ## Funciones
 
 - **Abrir PDF y TXT**, o pegar texto directamente en la ventana.
-- **Voces en español e inglés**: las voces femeninas aparecen como "Carolina" y las masculinas como "Flavio", con su idioma.
+- **Voces en español e inglés**: cada voz aparece con su idioma y su nombre.
 - **Voces en línea (con internet)**: voces naturales disponibles en cualquier computadora, sin instalar nada en Windows:
-  - Carolina · Español (México) – Dalia
-  - Flavio · Español (México) – Jorge
-  - Carolina · Inglés (EE. UU.) – Jenny
-  - Flavio · Inglés (EE. UU.) – Guy
+  - Español (México) – Dalia
+  - Español (México) – Jorge
+  - Inglés (EE. UU.) – Jenny
+  - Inglés (EE. UU.) – Guy
 - **Respaldo sin internet**: si no hay conexión, se usan las voces de tu computadora. Si el internet se corta mientras lee, cambia sola a una voz de la computadora y sigue desde la misma palabra.
 - **Leer, pausar y reanudar**: al pausar, la lectura continúa desde la misma palabra. "Detener" regresa al inicio.
 - **Leer desde cualquier punto**: haz clic en el texto y presiona "Leer".
@@ -58,7 +56,7 @@ Las voces en línea ya incluyen español. Si también quieres voces en español 
 2. En **Administrar voces**, da clic en **Agregar voces**.
 3. Elige **Español (México)** y da clic en **Agregar**.
 
-Al abrir AudioTexto de nuevo aparecerán en la lista (por ejemplo, Carolina · Español (México) – Sabina).
+Al abrir AudioTexto de nuevo aparecerán en la lista (por ejemplo, Español (México) – Sabina).
 
 ### Opcional: leer PDF escaneados (OCR)
 
@@ -89,7 +87,7 @@ python audio_lector.py
 cd C:\Users\TuUsuario\Descargas\Audio-texto
 ```
 
-Al abrir, el programa revisa la conexión en unos segundos. Si hay internet, las voces en línea aparecen al inicio de la lista y se selecciona Carolina en español.
+Al abrir, el programa revisa la conexión en unos segundos. Si hay internet, las voces en línea aparecen al inicio de la lista y se selecciona la voz femenina en español (Dalia).
 
 ## Problemas comunes
 
