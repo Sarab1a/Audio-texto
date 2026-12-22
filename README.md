@@ -2,6 +2,8 @@
 
 Lector de texto en voz alta. Abre archivos PDF o TXT (o pega tu propio texto) y el programa lo lee en español o en inglés, con voces en línea o con las voces instaladas en tu computadora.
 
+![AudioTexto leyendo un texto con la palabra actual resaltada](demo.png)
+
 ## Funciones
 
 - **Abrir PDF y TXT**, o pegar texto directamente en la ventana.
@@ -88,6 +90,16 @@ cd C:\Users\TuUsuario\Descargas\Audio-texto
 ```
 
 Al abrir, el programa revisa la conexión en unos segundos. Si hay internet, las voces en línea aparecen al inicio de la lista y se selecciona la voz femenina en español (Dalia).
+
+## Pruebas
+
+Para comprobar que la lógica principal funciona (con las dependencias ya instaladas), ejecuta en la carpeta del proyecto:
+
+```
+python -m unittest -v
+```
+
+Revisan el manejo del texto, la lista de voces, la voz inicial y el respaldo sin internet. No abren la ventana, no usan internet ni reproducen audio.
 
 ## Problemas comunes
 
